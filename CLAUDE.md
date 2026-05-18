@@ -86,6 +86,21 @@ Antes de qualquer ação de escrita, repita o nome e ID da conta para confirmar 
 
 ---
 
+## Encerramento de sessão
+
+Ao final de cada sessão de trabalho — quando o usuário indicar que terminou (ex: "ok", "obrigado", "até mais", "pode fechar") — sempre pergunte:
+
+> "Deseja que eu salve as alterações desta sessão no GitHub antes de encerrar?"
+
+Se o usuário confirmar, execute:
+1. `git -C /Users/seunovomacbook/code/python-learning/ads-manager add .`
+2. `git -C /Users/seunovomacbook/code/python-learning/ads-manager commit -m "..."` com mensagem descritiva do que foi feito na sessão
+3. `git -C /Users/seunovomacbook/code/python-learning/ads-manager push origin master`
+
+Informe o resultado e confirme que o repositório foi atualizado.
+
+---
+
 ## Exemplos de prompts e como responder
 
 **"Quais campanhas estão ativas?"**
