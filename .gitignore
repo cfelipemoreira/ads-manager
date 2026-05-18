@@ -1,0 +1,11 @@
+node_modules/
+config/claude.json
+config/mcp.json
+data/history.json
+data/sessions.json
+*.log
+.DS_Store
+__pycache__/
+*.pyc
+.env
+*.env

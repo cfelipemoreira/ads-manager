@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ads Manager</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+</head>
+<body>
+
+  <!-- MODAL DE CONFIRMAÇÃO -->
+  <div id="confirm-overlay" class="overlay hidden">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-header">
+        <h2 id="modal-title">Confirmar ação</h2>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">A seguinte ação será executada na plataforma de anúncios:</p>
+        <div id="modal-action-detail" class="action-detail"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-cancel-action" class="btn btn-ghost">Cancelar</button>
+        <button id="btn-confirm-action" class="btn btn-primary">Confirmar e executar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE CONTAS -->
+  <div id="accounts-overlay" class="overlay hidden">
+    <div class="modal modal-wide" role="dialog" aria-labelledby="accounts-title">
+      <div class="modal-header">
+        <h2 id="accounts-title">Contas</h2>
+        <button class="modal-close" id="btn-close-accounts">&#x2715;</button>
+      </div>
+      <div class="modal-body">
+        <div id="accounts-list"></div>
+        <hr class="divider" />
+        <h3 class="section-label">Adicionar conta</h3>
+        <div class="form-grid">
+          <div class="form-field">
+            <label>Nome</label>
+            <input id="new-account-name" type="text" placeholder="Ex: Loja Principal" />
+          </div>
+          <div class="form-field">
+            <label>ID da conta</label>
+            <input id="new-account-id" type="text" placeholder="Ex: act_123456789" />
+          </div>
+          <div class="form-field">
+            <label>Plataforma</label>
+            <select id="new-account-platform">
+              <option value="meta">Meta Ads</option>
+              <option value="google">Google Ads</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>Moeda</label>
+            <input id="new-account-currency" type="text" placeholder="BRL" value="BRL" />
+          </div>
+        </div>
+        <button id="btn-add-account" class="btn btn-primary mt-2">Adicionar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="logo">Ads Manager</span>
+    </div>
+    <div class="topbar-center">
+      <button id="btn-active-account" class="account-badge" title="Trocar conta">
+        <span id="active-account-label">Selecionar conta</span>
+        <span class="account-badge-arrow">&#x25BE;</span>
+      </button>
+    </div>
+    <div class="topbar-right">
+      <span id="mcp-status-meta" class="mcp-pill" title="Meta Ads MCP">Meta <span class="dot dot-off">&#x25CF;</span></span>
+      <span id="mcp-status-google" class="mcp-pill" title="Google Ads MCP">Google <span class="dot dot-off">&#x25CF;</span></span>
+      <button id="btn-new-session" class="btn btn-ghost btn-sm">Nova sessão</button>
+    </div>
+  </header>
+
+  <!-- TABS -->
+  <nav class="tab-bar">
+    <button class="tab active" data-tab="chat">Chat</button>
+    <button class="tab" data-tab="history">Histórico</button>
+  </nav>
+
+  <!-- LAYOUT -->
+  <main class="layout">
+
+    <!-- TAB CHAT -->
+    <section id="tab-chat" class="tab-content active">
+      <div class="chat-column">
+
+        <div id="chat-messages" class="chat-messages" role="log" aria-live="polite">
+          <div class="welcome-msg">
+            <h3>Ads Manager</h3>
+            <p>Digite um comando em linguagem natural para gerenciar suas campanhas.<br/>
+            Ex: <em>"Quais campanhas do Meta estão ativas hoje?"</em></p>
+          </div>
+        </div>
+
+        <div id="thinking-indicator" class="thinking hidden">
+          <span class="dot-pulse"></span>
+          <span class="dot-pulse"></span>
+          <span class="dot-pulse"></span>
+          <span class="thinking-text">Processando...</span>
+        </div>
+
+        <div class="chat-input-area">
+          <textarea
+            id="chat-input"
+            placeholder="Digite seu comando... (Ctrl+Enter para enviar)"
+            rows="3"
+            aria-label="Campo de mensagem"
+          ></textarea>
+          <div class="input-actions">
+            <span class="input-hint">Shift+Enter para nova linha</span>
+            <button id="btn-send" class="btn btn-primary">Enviar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PAINEL LATERAL -->
+      <aside class="context-panel">
+        <div class="panel-header">
+          <span class="panel-title">Visão geral</span>
+          <button id="btn-refresh" class="btn btn-ghost btn-sm">Atualizar</button>
+        </div>
+
+        <div class="panel-section">
+          <h4 class="panel-section-title">Conexões</h4>
+          <div id="mcp-connections" class="mcp-connections"></div>
+        </div>
+
+        <div class="panel-section">
+          <h4 class="panel-section-title">Campanhas ativas</h4>
+          <div id="campaigns-list" class="campaigns-list">
+            <p class="panel-empty">Clique em "Atualizar" para carregar.</p>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h4 class="panel-section-title">Hoje</h4>
+          <div id="summary-today" class="summary-grid">
+            <div class="summary-item">
+              <span class="summary-label">Gasto</span>
+              <span class="summary-value" id="sum-spend">—</span>
+            </div>
+            <div class="summary-item">
+              <span class="summary-label">ROAS</span>
+              <span class="summary-value" id="sum-roas">—</span>
+            </div>
+            <div class="summary-item">
+              <span class="summary-label">Impressões</span>
+              <span class="summary-value" id="sum-impressions">—</span>
+            </div>
+            <div class="summary-item">
+              <span class="summary-label">Cliques</span>
+              <span class="summary-value" id="sum-clicks">—</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- TAB HISTÓRICO -->
+    <section id="tab-history" class="tab-content" style="display:none;">
+      <div class="history-container">
+        <div class="history-toolbar">
+          <h2 class="history-title">Histórico de ações</h2>
+          <div class="history-filters">
+            <select id="filter-platform">
+              <option value="">Todas as plataformas</option>
+              <option value="meta">Meta Ads</option>
+              <option value="google">Google Ads</option>
+            </select>
+            <select id="filter-type">
+              <option value="">Todos os tipos</option>
+              <option value="read">Leitura</option>
+              <option value="write">Escrita</option>
+            </select>
+            <button id="btn-load-history" class="btn btn-primary btn-sm">Carregar</button>
+          </div>
+        </div>
+        <div id="history-list" class="history-list">
+          <p class="panel-empty">Clique em "Carregar" para ver o histórico.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

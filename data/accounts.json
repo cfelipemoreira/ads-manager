@@ -1,0 +1,35 @@
+{
+  "accounts": [
+    {
+      "name": "Google Ads (Manager)",
+      "id": "9788228633",
+      "platform": "google",
+      "currency": "BRL"
+    },
+    {
+      "name": "NEX Curitiba",
+      "id": "608261205920982",
+      "platform": "meta",
+      "currency": "BRL"
+    },
+    {
+      "name": "CA1 - Premium Car",
+      "id": "600574038715627",
+      "platform": "meta",
+      "currency": "BRL"
+    },
+    {
+      "name": "BM1 - BLOCO",
+      "id": "1630369784339660",
+      "platform": "meta",
+      "currency": "BRL"
+    },
+    {
+      "name": "PremiumCAR Treinamentos",
+      "id": "3521273448179514",
+      "platform": "meta",
+      "currency": "BRL"
+    }
+  ],
+  "active": "608261205920982"
+}
