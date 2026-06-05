@@ -54,8 +54,24 @@ mcp = FastMCP("google-ads-full")
 # Cliente e utilitários
 # ---------------------------------------------------------------------------
 
-def _client() -> GoogleAdsClient:
-    return GoogleAdsClient.load_from_storage()
+def _client(customer_id: str | None = None) -> GoogleAdsClient:
+    """Carrega o cliente Google Ads.
+
+    Define login_customer_id igual ao customer_id sendo consultado,
+    o que permite acessar qualquer conta diretamente sem depender
+    de uma MCC específica configurada no yaml.
+    """
+    import yaml
+    from pathlib import Path
+
+    yaml_path = Path.home() / 'google-ads.yaml'
+    with open(yaml_path) as f:
+        cfg = yaml.safe_load(f)
+
+    if customer_id:
+        cfg['login_customer_id'] = str(customer_id)
+
+    return GoogleAdsClient.load_from_dict(cfg)
 
 
 def _ga_err(exc: GoogleAdsException) -> str:
@@ -104,7 +120,7 @@ def google_ads_search(customer_id: str, query: str) -> list[dict[str, Any]]:
         customer_id: ID da conta sem hífens (ex: "9788228633").
         query: GAQL completa. Ex: SELECT campaign.id, campaign.name FROM campaign
     """
-    c = _client()
+    c = _client(customer_id)
     svc = c.get_service("GoogleAdsService")
     try:
         rows = []
@@ -167,7 +183,7 @@ def google_ads_list_ads(customer_id: str, ad_group_id: str) -> list[dict[str, An
         f"FROM ad_group_ad WHERE ad_group.id = '{ad_group_id}' "
         "AND ad_group_ad.status != 'REMOVED'"
     )
-    c = _client()
+    c = _client(customer_id)
     svc = c.get_service("GoogleAdsService")
     try:
         results = []
@@ -216,7 +232,7 @@ def google_ads_list_campaign_assets(
         "asset.call_asset.country_code "
         f"FROM campaign_asset WHERE campaign.id = '{campaign_id}'"
     )
-    c = _client()
+    c = _client(customer_id)
     svc = c.get_service("GoogleAdsService")
     try:
         results = []
@@ -288,7 +304,7 @@ def google_ads_create_campaign(
         target_cpa_brl: CPA alvo em reais (apenas para bidding TARGET_CPA).
         target_roas: ROAS alvo como decimal, ex: 3.5 = 350% (apenas para TARGET_ROAS).
     """
-    c = _client()
+    c = _client(customer_id)
 
     # 1. Cria orçamento
     budget_svc = c.get_service("CampaignBudgetService")
@@ -361,7 +377,7 @@ def google_ads_pause_campaign(customer_id: str, campaign_id: str) -> dict[str, A
         customer_id: ID da conta.
         campaign_id: ID numérico da campanha.
     """
-    c = _client()
+    c = _client(customer_id)
     svc = c.get_service("CampaignService")
     op = c.get_type("CampaignOperation")
     op.update.resource_name = svc.campaign_path(customer_id, campaign_id)
@@ -382,7 +398,7 @@ def google_ads_activate_campaign(customer_id: str, campaign_id: str) -> dict[str
         customer_id: ID da conta.
         campaign_id: ID numérico da campanha.
     """
-    c = _client()
+    c = _client(customer_id)
     svc = c.get_service("CampaignService")
     op = c.get_type("CampaignOperation")
     op.update.resource_name = svc.campaign_path(customer_id, campaign_id)
@@ -408,7 +424,7 @@ def google_ads_update_budget(
         campaign_id: ID numérico da campanha.
         new_daily_budget_brl: Novo valor diário em reais.
     """
-    c = _client()
+    c = _client(customer_id)
     svc = c.get_service("GoogleAdsService")
     query = (
         f"SELECT campaign.campaign_budget FROM campaign "
@@ -451,7 +467,7 @@ def google_ads_update_campaign_name(
         campaign_id: ID numérico da campanha.
         new_name: Novo nome da campanha.
     """
-    c = _client()
+    c = _client(customer_id)
     svc = c.get_service("CampaignService")
     op = c.get_type("CampaignOperation")
     op.update.resource_name = svc.campaign_path(customer_id, campaign_id)
@@ -483,7 +499,7 @@ def google_ads_create_ad_group(
         name: Nome do grupo.
         cpc_bid_brl: CPC máximo padrão em reais. Padrão: 1.00.
     """
-    c = _client()
+    c = _client(customer_id)
     svc = c.get_service("AdGroupService")
     op = c.get_type("AdGroupOperation")
     ag = op.create
@@ -510,7 +526,7 @@ def google_ads_pause_ad_group(customer_id: str, ad_group_id: str) -> dict[str, A
         customer_id: ID da conta.
         ad_group_id: ID numérico do grupo.
     """
-    c = _client()
+    c = _client(customer_id)
     svc = c.get_service("AdGroupService")
     op = c.get_type("AdGroupOperation")
     op.update.resource_name = svc.ad_group_path(customer_id, ad_group_id)
@@ -531,7 +547,7 @@ def google_ads_activate_ad_group(customer_id: str, ad_group_id: str) -> dict[str
         customer_id: ID da conta.
         ad_group_id: ID numérico do grupo.
     """
-    c = _client()
+    c = _client(customer_id)
     svc = c.get_service("AdGroupService")
     op = c.get_type("AdGroupOperation")
     op.update.resource_name = svc.ad_group_path(customer_id, ad_group_id)
@@ -557,7 +573,7 @@ def google_ads_update_ad_group_bid(
         ad_group_id: ID numérico do grupo.
         cpc_bid_brl: Novo CPC máximo em reais.
     """
-    c = _client()
+    c = _client(customer_id)
     svc = c.get_service("AdGroupService")
     op = c.get_type("AdGroupOperation")
     op.update.resource_name = svc.ad_group_path(customer_id, ad_group_id)
@@ -599,7 +615,7 @@ def google_ads_create_rsa(
     if len(descriptions) < 2:
         return {"error": "Mínimo de 2 descrições obrigatório."}
 
-    c = _client()
+    c = _client(customer_id)
     svc = c.get_service("AdGroupAdService")
     op = c.get_type("AdGroupAdOperation")
     ag_ad = op.create
@@ -643,7 +659,7 @@ def google_ads_pause_ad(
         ad_group_id: ID numérico do grupo.
         ad_id: ID numérico do anúncio.
     """
-    c = _client()
+    c = _client(customer_id)
     svc = c.get_service("AdGroupAdService")
     op = c.get_type("AdGroupAdOperation")
     op.update.resource_name = svc.ad_group_ad_path(customer_id, ad_group_id, ad_id)
@@ -669,7 +685,7 @@ def google_ads_activate_ad(
         ad_group_id: ID numérico do grupo.
         ad_id: ID numérico do anúncio.
     """
-    c = _client()
+    c = _client(customer_id)
     svc = c.get_service("AdGroupAdService")
     op = c.get_type("AdGroupAdOperation")
     op.update.resource_name = svc.ad_group_ad_path(customer_id, ad_group_id, ad_id)
@@ -703,7 +719,7 @@ def google_ads_update_ad_text(
     if not headlines and not descriptions:
         return {"error": "Forneça pelo menos headlines ou descriptions."}
 
-    c = _client()
+    c = _client(customer_id)
     svc = c.get_service("AdService")
     op = c.get_type("AdOperation")
     ad = op.update
@@ -791,7 +807,7 @@ def google_ads_create_callout(
     if len(callout_text) > 25:
         return {"error": f"Frase de destaque deve ter no máximo 25 caracteres (atual: {len(callout_text)})."}
 
-    c = _client()
+    c = _client(customer_id)
     op = c.get_type("AssetOperation")
     op.create.callout_asset.callout_text = callout_text
 
@@ -820,7 +836,7 @@ def google_ads_create_sitelink(
         description1: Primeira linha de descrição (máx 35 chars, opcional).
         description2: Segunda linha de descrição (máx 35 chars, opcional).
     """
-    c = _client()
+    c = _client(customer_id)
     op = c.get_type("AssetOperation")
     sl = op.create.sitelink_asset
     sl.link_text = link_text
@@ -856,7 +872,7 @@ def google_ads_create_structured_snippet(
     if len(values) < 3:
         return {"error": "Mínimo de 3 valores obrigatório."}
 
-    c = _client()
+    c = _client(customer_id)
     op = c.get_type("AssetOperation")
     ss = op.create.structured_snippet_asset
     ss.header = header
@@ -883,7 +899,7 @@ def google_ads_create_call_asset(
         phone_number: Número de telefone (ex: "+5511999999999").
         country_code: Código do país ISO (padrão: "BR").
     """
-    c = _client()
+    c = _client(customer_id)
     op = c.get_type("AssetOperation")
     call = op.create.call_asset
     call.phone_number = phone_number
@@ -914,7 +930,7 @@ def google_ads_toggle_campaign_asset(
     if action not in ("activate", "pause"):
         return {"error": "action deve ser 'activate' ou 'pause'."}
 
-    c = _client()
+    c = _client(customer_id)
     svc = c.get_service("CampaignAssetService")
     op = c.get_type("CampaignAssetOperation")
     op.update.resource_name = campaign_asset_resource_name
