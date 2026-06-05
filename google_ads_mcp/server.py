@@ -133,13 +133,34 @@ def google_ads_search(customer_id: str, query: str) -> list[dict[str, Any]]:
 
 
 @mcp.tool()
-def google_ads_list_customers() -> list[str]:
-    """Lista todos os IDs de contas acessíveis pelo token de desenvolvedor."""
+def google_ads_list_customers() -> list[dict[str, Any]]:
+    """Lista todas as contas acessíveis com ID e nome.
+
+    Para cada conta retornada, use o campo 'customer_id' nas demais ferramentas.
+    Contas que retornarem erro de permissão devem ser acessadas passando o
+    próprio ID como customer_id na consulta — o servidor ajusta o login automaticamente.
+    """
     c = _client()
     try:
-        return list(c.get_service("CustomerService").list_accessible_customers().resource_names)
+        resource_names = c.get_service("CustomerService").list_accessible_customers().resource_names
+        results = []
+        for rn in resource_names:
+            cid = rn.split("/")[-1]
+            try:
+                info = google_ads_search(cid, "SELECT customer.id, customer.descriptive_name, customer.manager FROM customer LIMIT 1")
+                if info and "error" not in info[0]:
+                    results.append({
+                        "customer_id": cid,
+                        "name": info[0].get("customer.descriptive_name", ""),
+                        "is_manager": info[0].get("customer.manager", False),
+                    })
+                else:
+                    results.append({"customer_id": cid, "name": "", "error": str(info)})
+            except Exception as e:
+                results.append({"customer_id": cid, "name": "", "error": str(e)})
+        return results
     except GoogleAdsException as exc:
-        return [f"error: {_ga_err(exc)}"]
+        return [{"error": _ga_err(exc)}]
 
 
 @mcp.tool()
